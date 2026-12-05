@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{{ discussion.title }}{% endblock %}
+
+{% macro person(name, role, user_id, date) %}
+  <div class="person">
+    <span class="avatar {% if role == 'moderator' %}is-moderator{% endif %} {% if g.user and user_id == g.user.user_id %}is-you{% endif %}"
+          aria-hidden="true">{{ name|initials }}</span>
+    <span class="person-name">{{ name }}</span>
+    {% if role == 'moderator' %}<span class="label role-moderator">Moderator</span>{% endif %}
+    {% if g.user and user_id == g.user.user_id %}<span class="label status-joined">You</span>{% endif %}
+    <span class="text-soft">{{ date|date }}</span>
+  </div>
+{% endmacro %}
+
+{% macro render_thread(comments, can_reply) %}
+  <ol class="thread">
+    {% for c in comments %}
+      <li class="comment" id="comment-{{ c.comment_id }}">
+        {{ person(c.author_name, c.author_role, c.user_id, c.creation_date) }}
+        <div class="comment-body">{{ c.content }}</div>
+        <div class="comment-actions">
+          {% if can_reply %}
+            <details class="reply-toggle">
+              <summary>Reply</summary>
+              <form method="post" action="{{ url_for('discussions.add_comment', discussion_id=discussion.discussion_id) }}">
+                <input type="hidden" name="parent_comment_id" value="{{ c.comment_id }}">
+                <label class="visually-hidden" for="reply-{{ c.comment_id }}">Reply to {{ c.author_name }}</label>
+                <textarea class="form-control mb-2" id="reply-{{ c.comment_id }}" name="content" rows="3"
+                          placeholder="Reply to {{ c.author_name }}" required></textarea>
+                <button class="btn btn-sm btn-primary" type="submit">Post reply</button>
+              </form>
+            </details>
+          {% endif %}
+          {% if g.user and g.user.user_id != c.user_id %}
+            <a class="report-link" href="{{ url_for('moderation.report', content_type='comment', content_id=c.comment_id) }}">Report</a>
+          {% endif %}
+          {% if can_manage(c.user_id) %}
+            <a href="{{ url_for('discussions.edit_comment', comment_id=c.comment_id) }}">Edit</a>
+            <form method="post" action="{{ url_for('discussions.delete_comment', comment_id=c.comment_id) }}"
+                  onsubmit='return confirm({{ ("Delete this comment" ~ (" and its " ~ c.replies|length ~ " replies" if c.replies else "") ~ "?")|tojson }});'>
+              <button class="link-danger" type="submit">Delete</button>
+            </form>
+          {% endif %}
+        </div>
+        {% if c.replies %}{{ render_thread(c.replies, can_reply) }}{% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+{% endmacro %}
+
+{% block content %}
+{% set closed = discussion.status == 'closed' %}
+{% set archived = discussion.community_status == 'archived' %}
+{% set can_reply = g.user and is_member and not closed and not archived %}
+
+<a class="back" href="{{ url_for('communities.detail', community_id=discussion.community_id) }}">{{ discussion.community_name }}</a>
+
+<article class="post">
+  <h1 class="mt-2 mb-3">{{ discussion.title }}</h1>
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    {{ person(discussion.author_name, discussion.author_role, discussion.user_id, discussion.creation_date) }}
+    {% if closed %}<span class="label status-closed">Closed</span>{% endif %}
+  </div>
+  <div class="post-body">{{ discussion.content }}</div>
+  {% if tags %}
+    <div class="tags mt-3">{% for t in tags %}<span class="tag">{{ t.name }}</span>{% endfor %}</div>
+  {% endif %}
+
+  {% if g.user and g.user.user_id != discussion.user_id %}
+    <p class="mt-3 mb-0"><a class="report-link" href="{{ url_for('moderation.report', content_type='discussion', content_id=discussion.discussion_id) }}">Report this discussion</a></p>
+  {% endif %}
+  {% if can_manage(discussion.user_id) %}
+    <div class="actions">
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('discussions.edit', discussion_id=discussion.discussion_id) }}">Edit</a>
+      <form method="post" action="{{ url_for('discussions.set_status', discussion_id=discussion.discussion_id) }}">
+        <button class="btn btn-sm btn-outline-primary" type="submit">{{ 'Reopen discussion' if closed else 'Close discussion' }}</button>
+      </form>
+      <form method="post" action="{{ url_for('discussions.delete', discussion_id=discussion.discussion_id) }}"
+            onsubmit='return confirm({{ ("Delete this discussion and all " ~ comment_count ~ " replies? This cannot be undone.")|tojson }});'>
+        <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+      </form>
+      {% if g.user.user_id != discussion.user_id %}
+        <span class="text-soft align-self-center">You can manage this because you are a moderator.</span>
+      {% endif %}
+    </div>
+  {% endif %}
+</article>
+
+<section class="replies">
+  <h2 class="mb-3">Replies <span class="count">{{ comment_count }}</span></h2>
+  {% if thread %}
+    {{ render_thread(thread, can_reply) }}
+  {% else %}
+    <p class="empty">No replies yet.{% if can_reply %} Be the first to answer.{% endif %}</p>
+  {% endif %}
+
+  <div id="reply" class="reply-box">
+    {% if not g.user %}
+      <p class="mb-0"><a href="{{ url_for('auth.login', next=request.path) }}">Log in</a> to join the conversation.</p>
+    {% elif archived %}
+      <p class="mb-0">This community is archived. New replies are turned off.</p>
+    {% elif closed %}
+      <p class="mb-0">This discussion is closed. New replies are turned off.</p>
+    {% elif not is_member %}
+      <form method="post" action="{{ url_for('communities.join', community_id=discussion.community_id) }}"
+            class="d-flex flex-wrap align-items-center gap-3">
+        <span>Only members of {{ discussion.community_name }} can reply.</span>
+        <button class="btn btn-primary btn-sm" type="submit">Join community</button>
+      </form>
+    {% else %}
+      <form method="post" action="{{ url_for('discussions.add_comment', discussion_id=discussion.discussion_id) }}">
+        <label class="form-label" for="content">Add a reply</label>
+        <textarea class="form-control mb-2" id="content" name="content" rows="4"
+                  placeholder="Share your experience or offer support" required></textarea>
+        <button class="btn btn-primary" type="submit">Post reply</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

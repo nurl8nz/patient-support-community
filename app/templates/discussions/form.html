@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Start a discussion' if mode == 'new' else 'Edit discussion' }}{% endblock %}
+{% block content %}
+<div class="form-page">
+  <a class="back" href="{{ url_for('communities.detail', community_id=community.community_id) }}">{{ community.name }}</a>
+  <h1 class="mt-2 mb-2">{{ 'Start a discussion' if mode == 'new' else 'Edit discussion' }}</h1>
+  {% if mode == 'new' %}
+    <p class="text-soft measure mb-4">Ask a question or share an experience. Members of {{ community.name }} will see it and can reply.</p>
+  {% endif %}
+
+  {% if mode == 'new' and community.status == 'archived' %}
+    <p class="notice">This community is archived, so new discussions are closed.</p>
+  {% endif %}
+
+  <form method="post" class="form-panel" novalidate>
+    <div class="mb-3">
+      <label class="form-label" for="title">Title</label>
+      <input class="form-control {% if errors.title %}is-invalid{% endif %}" id="title" name="title"
+             maxlength="200" value="{{ values.get('title', '') }}" required autofocus>
+      {% if errors.title %}<div class="invalid-feedback">{{ errors.title }}</div>{% endif %}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="content">What would you like to talk about?</label>
+      <textarea class="form-control {% if errors.content %}is-invalid{% endif %}" id="content" name="content"
+                rows="8" required>{{ values.get('content', '') }}</textarea>
+      {% if errors.content %}<div class="invalid-feedback">{{ errors.content }}</div>{% endif %}
+    </div>
+
+    {% if mode == 'new' %}
+      <div class="mb-4">
+        <label class="form-label" for="tags">Tags (optional)</label>
+        <input class="form-control {% if errors.tags %}is-invalid{% endif %}" id="tags" name="tags"
+               value="{{ values.get('tags', '') }}" placeholder="for example: medication, sleep">
+        {% if errors.tags %}
+          <div class="invalid-feedback">{{ errors.tags }}</div>
+        {% else %}
+          <div class="form-text">Up to 5 tags, separated by commas. Tags help others find your discussion.</div>
+        {% endif %}
+        {% if popular_tags %}
+          <div class="tags mt-2" role="group" aria-label="Popular tags in this community. Select to add or remove.">
+            {% for t in popular_tags %}
+              <button type="button" class="tag tag-pick" data-tag="{{ t.name }}" aria-pressed="false">{{ t.name }}</button>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="mb-4">
+        <label class="form-label" for="status">Status</label>
+        <select class="form-select" id="status" name="status" style="max-width: 16rem">
+          <option value="open" {% if values.status == 'open' %}selected{% endif %}>Open for replies</option>
+          <option value="closed" {% if values.status == 'closed' %}selected{% endif %}>Closed</option>
+        </select>
+      </div>
+    {% endif %}
+
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-primary" type="submit">{{ 'Post discussion' if mode == 'new' else 'Save changes' }}</button>
+      <a class="btn btn-link" href="{{ url_for('discussions.detail', discussion_id=discussion.discussion_id) if mode == 'edit'
+                                       else url_for('communities.detail', community_id=community.community_id) }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Clicking a popular tag adds it to the Tags field, clicking again removes it.
+  (function () {
+    const input = document.getElementById("tags");
+    const buttons = document.querySelectorAll(".tag-pick");
+    if (!input || !buttons.length) return;
+
+    const current = () => input.value.split(",").map(t => t.trim().toLowerCase()).filter(Boolean);
+    const sync = () => {
+      const tags = current();
+      buttons.forEach(b => b.setAttribute("aria-pressed", tags.includes(b.dataset.tag)));
+    };
+
+    buttons.forEach(b => b.addEventListener("click", () => {
+      let tags = current();
+      if (tags.includes(b.dataset.tag)) {
+        tags = tags.filter(t => t !== b.dataset.tag);
+      } else if (tags.length < 5) {
+        tags.push(b.dataset.tag);
+      }
+      input.value = tags.join(", ");
+      sync();
+    }));
+    input.addEventListener("input", sync);
+    sync();
+  })();
+</script>
+{% endblock %}

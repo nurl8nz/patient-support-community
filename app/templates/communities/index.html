@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{% if mine %}My communities{% else %}Communities{% endif %}{% endblock %}
+{% block content %}
+<section class="hero">
+  {% if mine %}
+    <h1 class="mb-2">Your communities</h1>
+    <p class="text-soft measure mb-0">The groups you have joined. Open one to see new discussions and resources.</p>
+  {% else %}
+    <h1 class="mb-3 measure">Find people who understand what you are going through.</h1>
+    <p class="text-soft measure mb-0">
+      Each community gathers around one health topic. Join one to start discussions,
+      reply to others, and share what has helped you.
+    </p>
+  {% endif %}
+</section>
+
+{% if recommendations is not none %}
+  <section class="recs mb-4" aria-labelledby="recs-title">
+    <div class="section-head">
+      <h2 id="recs-title">Recommended for you</h2>
+    </div>
+    {% if recommendations %}
+      <div class="recs-list">
+        {% for r in recommendations %}
+          <article class="rec">
+            <div class="rec-score" aria-hidden="true" style="--score: {{ (r.score * 100)|round|int }}">
+              <span>{{ (r.score * 100)|round|int }}%</span>
+            </div>
+            <div class="rec-body">
+              <div class="topic small">{{ r.topic_name }}</div>
+              <h3><a href="{{ url_for('communities.detail', community_id=r.community_id) }}">{{ r.name }}</a></h3>
+              <p class="small text-soft mb-2">{{ r.neighbors_joined }} of the {{ r.k }} members most like you joined this community.</p>
+              <form method="post" action="{{ url_for('communities.join', community_id=r.community_id) }}">
+                <button class="btn btn-sm btn-primary" type="submit">Join</button>
+              </form>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+      <details class="how small mt-2">
+        <summary>How are these chosen?</summary>
+        <p class="mb-0">We find the {{ recommendations[0].k }} members whose communities and followed health topics are
+          most similar to yours (k-nearest neighbors with cosine similarity), then suggest the communities
+          they joined that you have not. The percentage shows how strongly your closest matches point to it.</p>
+      </details>
+    {% else %}
+      <p class="empty mb-0">Follow a few health topics in <a href="{{ url_for('profile.view') }}#topics">your profile</a>
+        or join a community, and we will suggest communities that people like you found helpful.</p>
+    {% endif %}
+  </section>
+{% endif %}
+
+<form class="filters row g-2 align-items-end" method="get" role="search">
+  {% if mine %}<input type="hidden" name="mine" value="1">{% endif %}
+  <div class="col-sm-6">
+    <label class="form-label" for="q">Search</label>
+    <input class="form-control" id="q" name="q" value="{{ search }}" placeholder="Community name or keyword">
+  </div>
+  <div class="col-sm-4">
+    <label class="form-label" for="topic">Health topic</label>
+    <select class="form-select" id="topic" name="topic">
+      <option value="">All topics</option>
+      {% for t in topics %}
+        <option value="{{ t.name }}" {% if t.name == topic %}selected{% endif %}>{{ t.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-2 d-grid">
+    <button class="btn btn-primary" type="submit">Search</button>
+  </div>
+</form>
+
+{% if communities %}
+  <div class="community-list">
+    {% for c in communities %}
+      <article class="community-row {% if c.status == 'archived' %}is-archived{% endif %}">
+        <div class="topic">{{ c.topic_name }}</div>
+        <div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <h2><a href="{{ url_for('communities.detail', community_id=c.community_id) }}">{{ c.name }}</a></h2>
+            {% if c.community_id in joined %}<span class="label status-joined">Joined</span>
+            {% elif c.topic_name in interests and c.status == 'active' %}<span class="label role-member">Matches your topics</span>{% endif %}
+            {% if c.status == 'archived' %}<span class="label status-archived">Archived</span>{% endif %}
+          </div>
+          <p>{{ c.description }}</p>
+          <div class="stats">
+            <span><strong>{{ c.member_count }}</strong> members</span>
+            <span><strong>{{ c.discussion_count }}</strong> discussions</span>
+            <span><strong>{{ c.resource_count }}</strong> resources</span>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% elif mine and not search and not topic %}
+  <p class="empty">You have not joined any community yet.
+    <a href="{{ url_for('communities.index') }}">Browse all communities</a> and join one that fits you.</p>
+{% else %}
+  <p class="empty">No communities match your search. Try another keyword or choose all topics.</p>
+{% endif %}
+{% endblock %}

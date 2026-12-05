@@ -1,0 +1,34 @@
+{# One report row. moderator_view adds the Resolve / Dismiss buttons. #}
+{% macro report_row(r, moderator_view=False) %}
+  <article class="report" id="report-{{ r.exception_id }}">
+    <div class="report-side">
+      <span class="label reason-{{ r.reason }}">{{ reason_labels[r.reason] }}</span>
+      <div class="text-soft small mt-1">Reported {{ r.report_date|date }}</div>
+    </div>
+    <div>
+      <blockquote class="quoted">{{ r.content_preview }}</blockquote>
+      <div class="meta">
+        <span>{{ r.content_type|capitalize }} in {{ r.community_name }}</span>
+        {% if moderator_view %}<span>Reported by {{ r.reporter }}</span>{% endif %}
+        <a href="{{ content_link(r) }}">View {{ r.content_type }}</a>
+      </div>
+      {% if r.details %}<p class="report-details">{{ r.details }}</p>{% endif %}
+
+      {% if r.status == 'pending' %}
+        {% if moderator_view %}
+          <form method="post" action="{{ url_for('moderation.review', exception_id=r.exception_id) }}" class="actions mt-2">
+            <button class="btn btn-sm btn-primary" name="decision" value="resolved" type="submit">Resolve</button>
+            <button class="btn btn-sm btn-outline-primary" name="decision" value="dismissed" type="submit">Dismiss</button>
+          </form>
+        {% else %}
+          <p class="small text-soft mt-2 mb-0">Waiting for a moderator.</p>
+        {% endif %}
+      {% else %}
+        <p class="small mt-2 mb-0">
+          <span class="label status-{{ r.status }}">{{ r.status|capitalize }}</span>
+          <span class="text-soft">{{ r.resolution_date|date }}{% if r.reviewer %} by {{ r.reviewer }}{% endif %}</span>
+        </p>
+      {% endif %}
+    </div>
+  </article>
+{% endmacro %}

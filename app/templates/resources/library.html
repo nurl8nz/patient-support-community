@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "resources/_item.html" import resource_item with context %}
+{% block title %}Resources{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1 class="mb-3">Resources shared by members</h1>
+  <p class="text-soft measure mb-0">Articles, videos, research, and organizations that members of every community found useful.</p>
+</section>
+
+<form class="filters row g-2 align-items-end" method="get" role="search">
+  <div class="col-md-5">
+    <label class="form-label" for="q">Search</label>
+    <input class="form-control" id="q" name="q" value="{{ search }}" placeholder="Title or description">
+  </div>
+  <div class="col-md-3">
+    <label class="form-label" for="category">Category</label>
+    <select class="form-select" id="category" name="category">
+      <option value="">All categories</option>
+      {% for c in categories %}
+        <option value="{{ c.category_id }}" {% if c.category_id == category %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label" for="topic">Topic</label>
+    <select class="form-select" id="topic" name="topic">
+      <option value="">All topics</option>
+      {% for t in topics %}
+        <option value="{{ t.name }}" {% if t.name == topic %}selected{% endif %}>{{ t.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2 d-grid">
+    <button class="btn btn-primary" type="submit">Search</button>
+  </div>
+</form>
+
+<p class="text-soft">{{ resources|length }} {{ 'resource' if resources|length == 1 else 'resources' }}</p>
+<div class="library">
+  {% for r in resources %}
+    {{ resource_item(r, show_community=True) }}
+  {% else %}
+    <p class="empty">No resources match your search. Try another keyword or category.</p>
+  {% endfor %}
+</div>
+{% endblock %}

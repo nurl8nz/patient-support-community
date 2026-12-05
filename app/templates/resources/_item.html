@@ -1,0 +1,30 @@
+{# One resource row, used on the community page and in the library #}
+{% macro resource_item(r, show_community=False) %}
+  <article class="item resource" id="resource-{{ r.resource_id }}">
+    <div class="category">{{ r.category }}</div>
+    <h3><a href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ r.title }}<span class="visually-hidden"> (opens in a new tab)</span></a></h3>
+    <p>{{ r.content }}</p>
+    <div class="meta">
+      <span>{{ r.author }}</span>
+      <span>{{ r.creation_date|date }}</span>
+      {% if show_community %}
+        <a href="{{ url_for('communities.detail', community_id=r.community_id) }}">{{ r.community_name }}</a>
+      {% endif %}
+    </div>
+    {% if g.user %}
+      <div class="comment-actions ms-0 mt-1">
+        {% if g.user.user_id != r.user_id %}
+          <a class="report-link" href="{{ url_for('moderation.report', content_type='resource', content_id=r.resource_id) }}">Report</a>
+        {% endif %}
+        {% if can_manage(r.user_id) %}
+        <a href="{{ url_for('resources.edit', resource_id=r.resource_id) }}">Edit</a>
+        <form method="post" action="{{ url_for('resources.remove', resource_id=r.resource_id) }}"
+              onsubmit='return confirm({{ ("Remove \"" ~ r.title ~ "\"? It will no longer appear in the community.")|tojson }});'>
+          <input type="hidden" name="next" value="{{ request.full_path }}">
+          <button class="link-danger" type="submit">Remove</button>
+        </form>
+        {% endif %}
+      </div>
+    {% endif %}
+  </article>
+{% endmacro %}

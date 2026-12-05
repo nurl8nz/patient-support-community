@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Your profile{% endblock %}
+
+{% macro field(name, label, type="text", help=None, autocomplete=None) %}
+  <div class="mb-3">
+    <label class="form-label" for="{{ name }}">{{ label }}</label>
+    <input class="form-control {% if errors.get(name) %}is-invalid{% endif %}" id="{{ name }}" name="{{ name }}"
+           type="{{ type }}" value="{{ values.get(name, '') }}" {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}>
+    {% if errors.get(name) %}<div class="invalid-feedback">{{ errors[name] }}</div>
+    {% elif help %}<div class="form-text">{{ help }}</div>{% endif %}
+  </div>
+{% endmacro %}
+
+{% block content %}
+<section class="profile-head">
+  <span class="avatar avatar-lg {% if user.role == 'moderator' %}is-moderator{% else %}is-you{% endif %}" aria-hidden="true">{{ user.display_name|initials }}</span>
+  <div>
+    <h1 class="mb-1">{{ user.display_name }}</h1>
+    <div class="meta">
+      <span>@{{ user.username }}</span>
+      <span class="label role-{{ user.role }}">{{ user.role|capitalize }}</span>
+      <span>Member since {{ user.registration_date|date }}</span>
+    </div>
+    <div class="stats mt-2">
+      <span><strong>{{ stats.communities }}</strong> communities</span>
+      <span><strong>{{ stats.discussions }}</strong> discussions</span>
+      <span><strong>{{ stats.comments }}</strong> replies</span>
+      <span><strong>{{ stats.resources }}</strong> resources shared</span>
+    </div>
+  </div>
+</section>
+
+<div class="columns">
+  <div>
+    <section class="mb-5">
+      <h2 class="mb-3">Your details</h2>
+      <form method="post" action="{{ url_for('profile.update_details') }}" class="form-panel" novalidate>
+        {{ field("display_name", "Display name", help="The name other members see.", autocomplete="name") }}
+        {{ field("email", "Email", type="email", autocomplete="email") }}
+        {{ field("phone_number", "Phone number (optional)", type="tel", autocomplete="tel") }}
+        <button class="btn btn-primary" type="submit">Save details</button>
+      </form>
+    </section>
+
+    <section class="mb-5" id="topics">
+      <h2 class="mb-1">Health topics you follow</h2>
+      <p class="text-soft mb-3">Communities about these topics are marked on the home page.</p>
+      <form method="post" action="{{ url_for('profile.update_interests') }}" class="form-panel">
+        <div class="topic-picks mb-3">
+          {% for t in topics %}
+            <label class="topic-pick" title="{{ t.description }}">
+              <input type="checkbox" name="topic_id" value="{{ t.topic_id }}" {% if t.followed %}checked{% endif %}>
+              <span>{{ t.name }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        <button class="btn btn-primary" type="submit">Save topics</button>
+      </form>
+    </section>
+
+    <section class="mb-5">
+      <h2 class="mb-3">Change password</h2>
+      <form method="post" action="{{ url_for('profile.change_password') }}" class="form-panel" novalidate>
+        {% if password_error %}<p class="text-danger mb-3">{{ password_error }}</p>{% endif %}
+        <div class="mb-3">
+          <label class="form-label" for="current_password">Current password</label>
+          <input class="form-control" id="current_password" name="current_password" type="password" autocomplete="current-password">
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="new_password">New password</label>
+          <input class="form-control" id="new_password" name="new_password" type="password" autocomplete="new-password">
+          <div class="form-text">At least 8 characters.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="confirm_password">Confirm new password</label>
+          <input class="form-control" id="confirm_password" name="confirm_password" type="password" autocomplete="new-password">
+        </div>
+        <button class="btn btn-primary" type="submit">Change password</button>
+      </form>
+    </section>
+
+    <section class="mb-5">
+      <h2 class="mb-1">Delete your account</h2>
+      <p class="text-soft mb-3">This permanently deletes your account, memberships, discussions, replies,
+        resources, and reports. It cannot be undone.</p>
+      <form method="post" action="{{ url_for('profile.delete_account') }}" class="form-panel form-danger"
+            onsubmit="return confirm('Delete your account and everything you posted? This cannot be undone.');">
+        {% if delete_error %}<p class="text-danger mb-3">{{ delete_error }}</p>{% endif %}
+        <div class="mb-3">
+          <label class="form-label" for="delete_password">Enter your password to confirm</label>
+          <input class="form-control" id="delete_password" name="password" type="password" autocomplete="current-password">
+        </div>
+        <button class="btn btn-outline-danger" type="submit">Delete my account</button>
+      </form>
+    </section>
+  </div>
+
+  <aside>
+    <section class="mb-5">
+      <div class="section-head"><h2>Your communities <span class="count">{{ communities|length }}</span></h2></div>
+      {% for c in communities %}
+        <div class="item">
+          <h3><a href="{{ url_for('communities.detail', community_id=c.community_id) }}">{{ c.community_name }}</a></h3>
+          <div class="meta"><span>Joined {{ c.join_date|date }}</span>
+            {% if c.status == 'archived' %}<span class="label status-archived">Archived</span>{% endif %}</div>
+        </div>
+      {% else %}
+        <p class="empty">You have not joined a community yet. <a href="{{ url_for('communities.index') }}">Browse communities</a></p>
+      {% endfor %}
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Your recent discussions</h2></div>
+      {% for d in discussions %}
+        <div class="item">
+          <h3><a href="{{ url_for('discussions.detail', discussion_id=d.discussion_id) }}">{{ d.title }}</a></h3>
+          <div class="meta"><span>{{ d.community_name }}</span><span>{{ d.comment_count }} {{ 'reply' if d.comment_count == 1 else 'replies' }}</span>
+            {% if d.status == 'closed' %}<span class="label status-closed">Closed</span>{% endif %}</div>
+        </div>
+      {% else %}
+        <p class="empty">You have not started a discussion yet.</p>
+      {% endfor %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

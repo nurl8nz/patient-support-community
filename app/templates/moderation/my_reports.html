@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "moderation/_report.html" import report_row with context %}
+{% block title %}My reports{% endblock %}
+{% block content %}
+<section class="hero pb-3">
+  <h1 class="mb-2">My reports</h1>
+  <p class="text-soft measure mb-0">Content you reported and what the moderators decided.</p>
+</section>
+<div class="report-list">
+  {% for r in reports %}
+    {{ report_row(r) }}
+  {% else %}
+    <p class="empty">You have not reported anything. If you see content that breaks the rules,
+      use Report under the post, comment, or resource.</p>
+  {% endfor %}
+</div>
+{% endblock %}

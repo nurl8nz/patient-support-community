@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Share a resource' if mode == 'new' else 'Edit resource' }}{% endblock %}
+{% block content %}
+<div class="form-page">
+  <a class="back" href="{{ url_for('communities.detail', community_id=community.community_id) }}#resources">{{ community.name }}</a>
+  <h1 class="mt-2 mb-2">{{ 'Share a resource' if mode == 'new' else 'Edit resource' }}</h1>
+  {% if mode == 'new' %}
+    <p class="text-soft measure mb-4">Found an article, video, or organization that helped you? Share it with {{ community.name }}.</p>
+  {% endif %}
+  {% if community.status == 'archived' %}
+    <p class="notice">This community is archived, so new resources are closed.</p>
+  {% endif %}
+
+  <form method="post" class="form-panel" novalidate>
+    <div class="mb-3">
+      <label class="form-label" for="title">Title</label>
+      <input class="form-control {% if errors.title %}is-invalid{% endif %}" id="title" name="title"
+             maxlength="200" value="{{ values.get('title', '') }}" required autofocus>
+      {% if errors.title %}<div class="invalid-feedback">{{ errors.title }}</div>{% endif %}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="url">Link</label>
+      <input class="form-control {% if errors.url %}is-invalid{% endif %}" id="url" name="url" type="url"
+             maxlength="500" value="{{ values.get('url', '') }}" placeholder="https://" required>
+      {% if errors.url %}<div class="invalid-feedback">{{ errors.url }}</div>{% endif %}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label" for="category_id">Category</label>
+      <select class="form-select {% if errors.category_id %}is-invalid{% endif %}" id="category_id" name="category_id"
+              style="max-width: 20rem" required>
+        <option value="">Choose a category</option>
+        {% for c in categories %}
+          <option value="{{ c.category_id }}" {% if values.get('category_id') == c.category_id %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+      {% if errors.category_id %}<div class="invalid-feedback">{{ errors.category_id }}</div>{% endif %}
+    </div>
+
+    <div class="mb-4">
+      <label class="form-label" for="content">Why is it helpful?</label>
+      <textarea class="form-control {% if errors.content %}is-invalid{% endif %}" id="content" name="content"
+                rows="4" required>{{ values.get('content', '') }}</textarea>
+      {% if errors.content %}<div class="invalid-feedback">{{ errors.content }}</div>{% endif %}
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-primary" type="submit">{{ 'Share resource' if mode == 'new' else 'Save changes' }}</button>
+      <a class="btn btn-link" href="{{ url_for('communities.detail', community_id=community.community_id) }}#resources">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "moderation/_report.html" import report_row with context %}
+{% block title %}Moderation{% endblock %}
+{% block content %}
+<section class="hero pb-3">
+  <h1 class="mb-2">Moderation</h1>
+  <p class="text-soft measure mb-0">Members report content that breaks the community rules. Look at each report,
+    then resolve it after you act on the content, or dismiss it if nothing is wrong.</p>
+</section>
+
+<nav class="status-switch mb-4" aria-label="Report status">
+  {% for s in ['pending', 'resolved', 'dismissed'] %}
+    <a href="{{ url_for('moderation.dashboard', status=s) }}" {% if s == status %}aria-current="page"{% endif %}>
+      {{ s|capitalize }} <span class="count">{{ counts[s] }}</span>
+    </a>
+  {% endfor %}
+</nav>
+
+<div class="report-list">
+  {% for r in reports %}
+    {{ report_row(r, moderator_view=True) }}
+  {% else %}
+    <p class="empty">{% if status == 'pending' %}No reports are waiting. Everything has been reviewed.{% else %}No {{ status }} reports yet.{% endif %}</p>
+  {% endfor %}
+</div>
+{% endblock %}

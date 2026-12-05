@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% from "resources/_item.html" import resource_item with context %}
+{% block title %}{{ community.name }}{% endblock %}
+{% block content %}
+{% set archived = community.status == 'archived' %}
+
+<section class="community-head">
+  <div>
+    <a class="topic" href="{{ url_for('communities.index', topic=community.topic_name) }}">{{ community.topic_name }}</a>
+    <h1>{{ community.name }}</h1>
+    <p class="measure mb-2">{{ community.description }}</p>
+    <div class="stats">
+      <span><strong>{{ community.discussion_count }}</strong> discussions</span>
+      <span><strong>{{ community.resource_count }}</strong> resources</span>
+      <span>Created {{ community.creation_date|date }}</span>
+    </div>
+
+    <div class="actions">
+      {% if not g.user %}
+        <a class="btn btn-primary" href="{{ url_for('auth.login', next=request.path) }}">Log in to join</a>
+      {% elif is_member %}
+        <span class="label status-joined align-self-center">You are a member</span>
+        <form method="post" action="{{ url_for('communities.leave', community_id=community.community_id) }}"
+              onsubmit='return confirm({{ ("Leave " ~ community.name ~ "? You can join again later.")|tojson }});'>
+          <button class="btn btn-outline-danger" type="submit">Leave community</button>
+        </form>
+      {% elif not archived %}
+        <form method="post" action="{{ url_for('communities.join', community_id=community.community_id) }}">
+          <button class="btn btn-primary" type="submit">Join community</button>
+        </form>
+      {% endif %}
+
+      {% if g.user and g.user.role == 'moderator' %}
+        <form method="post" action="{{ url_for('communities.set_status', community_id=community.community_id) }}"
+              onsubmit='return confirm({{ (("Reactivate " if archived else "Archive ") ~ community.name ~ "?")|tojson }});'>
+          <input type="hidden" name="status" value="{{ 'active' if archived else 'archived' }}">
+          <button class="btn btn-plum" type="submit">{{ 'Reactivate community' if archived else 'Archive community' }}</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <div class="circle" role="img"
+         aria-label="{{ community.member_count }} members, including {{ members|map(attribute='display_name')|join(', ') }}">
+      {% for m in members %}
+        <span class="seat {% if m.role == 'moderator' %}is-moderator{% endif %} {% if g.user and m.user_id == g.user.user_id %}is-you{% endif %}"
+              style="--i: {{ loop.index0 }}; --n: {{ members|length }};"
+              title="{{ m.display_name }}{% if m.role == 'moderator' %} (moderator){% endif %}">{{ m.display_name|initials }}</span>
+      {% endfor %}
+      <div class="circle-center">
+        <strong>{{ community.member_count }}</strong>
+        <span>{{ 'member' if community.member_count == 1 else 'members' }}</span>
+      </div>
+    </div>
+    <div class="circle-legend mt-2">
+      <span><i style="background: var(--plum)"></i>Moderator</span>
+      {% if is_member %}<span><i style="background: var(--sun)"></i>You</span>{% endif %}
+    </div>
+  </div>
+</section>
+
+{% if archived %}
+  <p class="notice">This community is archived. You can still read its discussions and resources,
+    but new members, discussions, and resources are closed.</p>
+{% endif %}
+
+<div class="columns">
+  <section>
+    <div class="section-head">
+      <h2>Discussions <span class="count">{{ discussions|length }}</span></h2>
+      {% if is_member and not archived %}
+        <a class="btn btn-sm btn-primary" href="{{ url_for('discussions.create', community_id=community.community_id) }}">Start a discussion</a>
+      {% endif %}
+    </div>
+    {% for d in discussions %}
+      <article class="item {% if d.status == 'closed' %}is-closed{% endif %}">
+        <h3><a href="{{ url_for('discussions.detail', discussion_id=d.discussion_id) }}">{{ d.title }}</a></h3>
+        <div class="meta">
+          <span>{{ d.author_username }}</span>
+          <span>{{ d.creation_date|date }}</span>
+          <span>{{ d.comment_count }} {{ 'reply' if d.comment_count == 1 else 'replies' }}</span>
+          {% if d.status == 'closed' %}<span class="label status-closed">Closed</span>{% endif %}
+        </div>
+        {% if d.tags %}
+          <div class="tags">
+            {% for t in d.tags.split(', ') %}<span class="tag">{{ t }}</span>{% endfor %}
+          </div>
+        {% endif %}
+      </article>
+    {% else %}
+      <p class="empty">No discussions yet.</p>
+    {% endfor %}
+  </section>
+
+  <section id="resources">
+    <div class="section-head">
+      <h2>Resources <span class="count">{{ resources|length }}</span></h2>
+      {% if is_member and not archived %}
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('resources.create', community_id=community.community_id) }}">Share a resource</a>
+      {% endif %}
+    </div>
+    {% for r in resources %}
+      {{ resource_item(r) }}
+    {% else %}
+      <p class="empty">No resources shared yet.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

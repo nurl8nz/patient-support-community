@@ -7,6 +7,10 @@ A web app where people with similar health concerns can join communities, start 
 reply to each other, and share helpful resources. Moderators review reports about content and
 manage communities. The home page also recommends communities with a k-nearest-neighbors model.
 
+**Demo video:** https://youtu.be/MA36YxBuVAg
+
+**Backup video:** https://youtu.be/Q1x8IqSz8d8
+
 ---
 
 ## Quick start (about 5 minutes)
